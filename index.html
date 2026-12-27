@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Das lebende Gehirn</title>
+<meta name="claude:search" content="Interaktive 3D-Lernsimulation eines lebenden menschlichen Gehirns. Man dreht das Modell, trägt Schichten ab, schneidet es auf und sieht Blut, Hirnwasser und Nervensignale fließen. Zwölf Zustände wie Schlaf, Lernen, Sport, Sonne, Hitze, Kälte und Stress verändern Aktivität, Puls, EEG und Botenstoffe. Dazu Mikroskop-Ansichten von Hirnrinde und Synapse. Dunkle, bildfüllende 3D-Bühne auf Deutsch.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071b1f">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<main id="app" data-ansicht="hirn">
+  <div id="buehne">
+    <canvas id="bild" tabindex="0" aria-label="3D-Modell des Gehirns. Ziehen dreht, Mausrad oder zwei Finger zoomen, Antippen erklärt eine Region."></canvas>
+    <svg id="linien" aria-hidden="true"></svg>
+    <div id="schilder"></div>
+    <div id="laden" role="status"><p id="ladetext">Das Gehirn wird geladen</p><div class="balken"><i id="ladebalken"></i></div></div>
+  </div>
+
+  <header>
+    <h1>Das lebende Gehirn</h1>
+    <p>Dreh es, schneide es auf, tippe eine Region an. Unten wählst du, was der Mensch dazu gerade tut.</p>
+  </header>
+
+  <div id="oben">
+    <div class="wahl" id="ansicht" role="group" aria-label="Vergrößerung">
+      <button data-v="hirn" aria-pressed="true">Gehirn</button><button data-v="zellen" aria-pressed="false">Zellen</button><button data-v="synapse" aria-pressed="false">Synapse</button>
+    </div>
+    <div id="werkzeug">
+      <button id="pause" aria-pressed="false" title="Anhalten"><svg viewBox="0 0 24 24"><path id="pausebild" d="M8 5v14M16 5v14"/></svg><span class="nurlesen">Anhalten</span></button>
+      <button id="dreh" aria-pressed="true" title="Automatisch drehen"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/></svg><span class="nurlesen">Automatisch drehen</span></button>
+      <button id="ton" aria-pressed="false" title="Herzschlag hören"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.500 9.500zM16 9a4.500 4.500 0 0 1 0 6M18.500 6a8.500 8.500 0 0 1 0 12"/></svg><span class="nurlesen">Herzschlag hören</span></button>
+      <button id="zurueck" title="Ansicht zurücksetzen"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5.500v-6h-5v6H4z"/></svg><span class="nurlesen">Ansicht zurücksetzen</span></button>
+    </div>
+  </div>
+
+  <div id="skala"><p id="richtung" hidden>Fasern: <b style="color:#ff8f7d">quer</b> <b style="color:#8fe08a">längs</b> <b style="color:#9fb0ff">auf und ab</b></p><p><span>gedrosselt</span><i></i><span>stark aktiv</span></p></div>
+  <section id="karte" hidden aria-live="polite"></section>
+
+  <nav id="modi" aria-label="Zustand wählen"></nav>
+
+  <div id="reiter" role="tablist">
+    <button role="tab" data-r="erklaerung" aria-selected="true">Was passiert</button><button role="tab" data-r="werte" aria-selected="false">Körperwerte</button><button role="tab" data-r="ebenen" aria-selected="false">Ebenen</button>
+  </div>
+
+  <aside id="ebenen">
+    <div id="hirnebenen">
+    <h2>Schicht für Schicht</h2>
+    <div id="schalen" role="radiogroup" aria-label="Äußerste sichtbare Schicht"></div>
+    <h2>Einblenden</h2>
+    <div id="schalter"></div>
+    <label class="regler" for="r-glas"><span>Rinde durchsichtig</span><input type="range" id="r-glas" min="0" max="100" value="0"></label>
+    <label class="regler" for="r-falten"><span>Rinde entfalten</span><input type="range" id="r-falten" min="0" max="100" value="0"></label>
+    <h2>Aufschneiden</h2>
+    <div class="wahl" id="achse" role="group" aria-label="Schnittrichtung"><button data-a="" aria-pressed="true">Aus</button><button data-a="x" aria-pressed="false">Seite</button><button data-a="y" aria-pressed="false">Vorn</button><button data-a="z" aria-pressed="false">Oben</button></div>
+    <label class="regler" for="r-schnitt" id="schnittzeile"><span>Tiefe des Schnitts</span><input type="range" id="r-schnitt" min="0" max="100" value="50" disabled></label>
+    <h2>Hirnhälften</h2>
+    <div class="wahl" id="hemi" role="group" aria-label="Hirnhälften"><button data-h="0" aria-pressed="true">Beide</button><button data-h="-1" aria-pressed="false">Links</button><button data-h="1" aria-pressed="false">Rechts</button></div>
+    </div>
+    <div id="legende"><h2>Was du siehst</h2><ul></ul><div id="schichten"><h2>Sechs Schichten der Rinde</h2><ol></ol></div></div>
+    <label class="regler" for="r-tempo"><span>Tempo <output id="o-tempo">normal</output></span><input type="range" id="r-tempo" min="0" max="100" value="60"></label>
+  </aside>
+
+  <aside id="rechts">
+    <section id="erklaerung">
+      <h2 id="m-titel"></h2>
+      <p id="m-kurz"></p>
+      <div id="m-regler"></div>
+      <div id="m-schritte"></div>
+    </section>
+    <section id="werte">
+      <div id="zahlen"></div>
+      <div id="eeg"><p><b>Hirnströme</b> <span id="eeg-band"></span></p><canvas id="eeg-bild" height="64" aria-label="Simulierte EEG-Kurve"></canvas></div>
+      <div id="boten"></div>
+      <p class="klein">Vereinfachte Richtwerte für gesunde Erwachsene. Der helle Strich zeigt den Ruhewert.</p>
+      <details><summary>Quellen und Grenzen</summary>
+        <p>Rinde, Kerne, Kleinhirn, Hirnkammern und Schnittbilder stammen aus gemittelten MRT-Aufnahmen vieler Menschen (fsaverage und MNI152, Regionen nach dem Desikan-Killiany-Atlas). Blutgefäße und Faserbahnen sind auf dieser Oberfläche nach Lehrbuch-Verläufen berechnet, nicht gemessen. Winzige Kerne sind vergrößert, Farben und Geschwindigkeiten gewählt, damit man etwas erkennt. Kein medizinischer Rat.</p>
+        <ul id="quellen"></ul>
+      </details>
+    </section>
+  </aside>
+</main>
+<script src="lib/three.min.js"></script>
+<script src="js/daten.js"></script>
+<script src="js/hirn.js"></script>
+<script src="js/mikro.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
